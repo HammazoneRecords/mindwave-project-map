@@ -26,7 +26,7 @@ from fsutils import atomic_write_text, guard_output_against_inputs  # noqa: E402
 from map_derived import mermaid_from_map, pseudocode_from_map  # noqa: E402
 from verify_variables import verify_variables  # noqa: E402
 from run_journeys import build_trace, execute, write_trace  # noqa: E402
-from validate_project_map import load, validate_all  # noqa: E402
+from validate_project_map import load, validate_all, validate_variables  # noqa: E402
 
 
 def write_json(path: Path, value: object) -> None:
@@ -126,6 +126,11 @@ def build_package(map_path: Path, journeys_path: Path, output: Path, variables_p
     variables_findings: list[dict] = []
     if variables_path is not None:
         variables = load(variables_path)
+        # Round-3 C3: the matrix is schema-gated like the Map and Journeys —
+        # a malformed document is a structured INVALID, never a traceback
+        v_errors, _ = validate_variables(variables, str(variables_path))
+        if v_errors:
+            raise ValueError("\n".join(f"ERROR: {e}" for e in v_errors))
         if variables.get("mapId") != project_map["id"]:
             raise ValueError(f"{variables_path}: mapId does not match {project_map['id']}")
         variables_findings = verify_variables(variables, project_map, journeys)
@@ -156,7 +161,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         trace, findings, warnings = build_package(args.map, args.journeys, args.output, args.variables)
-    except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError, RecursionError) as exc:
+    except Exception as exc:  # never crash (Round-3 C3: AttributeError etc. included)
         print(f"INVALID: {exc}")
         return 2
     for w in warnings:

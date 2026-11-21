@@ -1,9 +1,9 @@
 {
   "schemaVersion": "1.0.0",
   "mapId": "mindwave-project-map-self",
-  "runId": "183b8504-5348-42ef-875d-ed02a1431ff1",
-  "timestamp": "2026-11-20T05:21:25Z",
-  "toolVersion": "1.2.0",
+  "runId": "b4146168-9b3b-4bb9-bd8f-46d4ac4b0678",
+  "timestamp": "2026-11-21T04:01:48Z",
+  "toolVersion": "1.3.0",
   "journeys": [
     {
       "journeyId": "self-high-level-audit",
@@ -21,7 +21,8 @@
           "adapter": {
             "reachable": true,
             "status": "granted"
-          }
+          },
+          "actual": "allowed"
         },
         {
           "step": 2,
@@ -32,7 +33,8 @@
           "adapter": {
             "reachable": true,
             "status": "granted"
-          }
+          },
+          "actual": "allowed"
         },
         {
           "step": 3,
@@ -43,7 +45,8 @@
           "adapter": {
             "reachable": true,
             "status": "granted"
-          }
+          },
+          "actual": "allowed"
         },
         {
           "step": 4,
@@ -54,7 +57,8 @@
           "adapter": {
             "reachable": true,
             "status": "granted"
-          }
+          },
+          "actual": "allowed"
         },
         {
           "step": 5,
@@ -65,7 +69,8 @@
           "adapter": {
             "reachable": true,
             "status": "granted"
-          }
+          },
+          "actual": "allowed"
         },
         {
           "step": 6,
@@ -76,7 +81,8 @@
           "adapter": {
             "reachable": true,
             "status": "granted"
-          }
+          },
+          "actual": "allowed"
         },
         {
           "step": 7,
@@ -87,7 +93,8 @@
           "adapter": {
             "reachable": true,
             "status": "granted"
-          }
+          },
+          "actual": "allowed"
         },
         {
           "step": 8,
@@ -114,7 +121,8 @@
           "adapter": {
             "reachable": true,
             "status": "granted"
-          }
+          },
+          "actual": "allowed"
         },
         {
           "step": 2,
@@ -125,7 +133,8 @@
           "adapter": {
             "reachable": true,
             "status": "granted"
-          }
+          },
+          "actual": "allowed"
         },
         {
           "step": 3,
@@ -135,7 +144,9 @@
           "adapter": {
             "allowed": false,
             "evidence": "permission (role:auditor, creator, node:self_assessment) absent"
-          }
+          },
+          "action": "create",
+          "actual": "denied"
         },
         {
           "step": 4,
@@ -167,7 +178,8 @@
           "adapter": {
             "reachable": true,
             "status": "granted"
-          }
+          },
+          "actual": "allowed"
         },
         {
           "step": 2,
@@ -178,7 +190,8 @@
           "adapter": {
             "reachable": true,
             "status": "granted"
-          }
+          },
+          "actual": "allowed"
         },
         {
           "step": 3,

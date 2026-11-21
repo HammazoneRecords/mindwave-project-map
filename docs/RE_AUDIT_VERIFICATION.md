@@ -80,3 +80,7 @@ All **9 defect claims** were confirmed by reproduction (two initially failed to 
 ## 6. Overall verdict
 
 The original remediation was real: everything it tested held under independent adversarial attack. The re-audit proved exactly where the phrase "REMEDIATION COMPLETE" had been earned only on tested surface — the matrix feature was two-thirds shipped (runner yes, builder/schema no), and the doctor could reassure authors with false statements on non-CRUD maps. Both classes are now fixed, pinned by regression tests, and the docs no longer claim more than the artifacts show. Remaining risk concentrates in the fuzz generator's blind spots, which are explicit and enumerated above.
+
+## 7. Round-3 addendum (2026-11-21)
+
+A second cold agent audit at `291d6cc` ran 24+ further novel attacks (viewer rendering, variables gating, doctor `--no-validate`, coverage parsing, CI gate semantics). 7 defect claims were made; the fact-checker reproduced **7/7** before any fix was written. All were fixed and pinned the same day (`Round3Cases` in `tests/test_audit_cases.py`); the fact-checker also found the CI findings-gate was structurally broken for the brewery fixture (1 legitimate advisory finding vs a scalar baseline of 0) and made it per-fixture. Invariant 4 now holds in substance: the viewer renders the package's own model, browser-verified both ways (hostile payloads render as text; standalone package mode works). Suite: 69/69 green. Full detail: REMEDIATION_PLAN.md "Round-3 adversarial check".

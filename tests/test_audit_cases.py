@@ -844,5 +844,173 @@ class ReAuditCases(AuditCaseBase):
         self.assertIn("roleCapabilities grants 'stamp'", r.stdout)
 
 
+class Round3Cases(AuditCaseBase):
+    """Regression pins for the 2026-11-21 third-round adversarial check
+    (claims C1-C7, all independently reproduced before fixing)."""
+
+    def _r3_map(self, **overrides):
+        m = {
+            "schemaVersion": "1.0.0", "id": "r3-map",
+            "nodes": [{"id": "a", "type": "screen"}, {"id": "b", "type": "capability"}],
+            "edges": [{"from": "a", "to": "b", "type": "nav"}],
+            "roles": ["r1"],
+            "capabilities": ["view", "brew pail"],
+            "vocabulary": {"brew pail": "brewer", "view": "viewer"},
+            "roleCapabilities": {"r1": ["brew pail"]},
+            "permissions": [
+                {"subject": "role:r1", "relation": "viewer", "object": "node:a"},
+                {"subject": "role:r1", "relation": "viewer", "object": "node:b"},
+                {"subject": "role:r1", "relation": "brewer", "object": "node:b"},
+            ],
+            "entry": {"default": ["a"]},
+        }
+        m.update(overrides)
+        return m
+
+    # C1: every leaf interpolation that lands in HTML is esc()-wrapped or is a
+    # numeric index / static constant. A new raw ${...} sink fails this.
+    def test_c1_viewer_escapes_every_dynamic_sink(self):
+        script = (REPO / "viewer" / "index.html").read_text()
+        # leaves that are safe WITHOUT esc(): numeric indexes, static ternaries,
+        # and the pseudocode card's textContent-only fields (never innerHTML)
+        safe_leaves = {
+            "r===state.role?'selected':''",
+            "n.id===state.selected?'active':''",
+            "state.selected&&hit?'active':''",
+            "j.passed?'ok':'bad'",
+            "j.passed?'PASS':'FAIL'",
+            "can(state.role,n.id)?'<span class=ok>reachable</span>':'<span class=bad>restricted</span>'",
+            "from+i+1===line?'➜ ':'  '",
+            "i", "i+1", "ji", "from+i+1",
+            # pseudocode card (pseudocode.textContent — not innerHTML)
+            "j.id", "state.selectedStep+1", "s.type",
+            "s.to||s.target||''", "s.action||''", "s.expect||''",
+        }
+
+        def interpolations(text):
+            """Balanced-brace capture of every ${...} inside text."""
+            found, pos = [], 0
+            while True:
+                start = text.find("${", pos)
+                if start < 0:
+                    return found
+                j, depth = start + 2, 1
+                while j < len(text) and depth:
+                    if text[j] == "{":
+                        depth += 1
+                    elif text[j] == "}":
+                        depth -= 1
+                    j += 1
+                found.append(text[start + 2:j - 1])
+                pos = j
+
+        # scan only the HTML-rendering functions (showSource, render) — the
+        # data-loading/link-index functions build plain JS strings (fetch URLs,
+        # Set keys), not HTML
+        start = script.index("async function showSource")
+        end_show = script.index("function linksIndex")
+        start_render = script.index("function render(){")
+        end_render = script.index("function selectStepByIdx")
+        html_script = script[start:end_show] + script[start_render:end_render]
+
+        offenders = []
+
+        def check(expr):
+            if "${" in expr:  # composite (.map(...).join(''), ternaries): recurse
+                for inner in interpolations(expr):
+                    check(inner)
+            elif not expr.strip().startswith("esc(") and expr not in safe_leaves:
+                offenders.append(expr)
+
+        for expr in interpolations(html_script):
+            check(expr)
+        self.assertEqual(offenders, [], f"unescaped HTML interpolations: {offenders}")
+        # click handlers carry indexes only — never document strings
+        self.assertNotIn("onclick=\"selectNode('${", script)
+        self.assertNotIn("onclick=\"selectStep('${", script)
+
+    # C2: package mode reads the package's OWN map/journeys/trace first;
+    # the ../examples fixture fetch is the fallback, not the default.
+    def test_c2_viewer_package_mode_reads_own_files(self):
+        script = (REPO / "viewer" / "index.html").read_text()
+        pkg_probe = script.index("['map.json','journeys.json','trace.json'].map(tryFetch)")
+        fixture_fallback = script.index("const base='../examples/'")
+        self.assertLess(pkg_probe, fixture_fallback,
+                        "package-mode probe must run before any ../examples fetch")
+        self.assertIn("PACKAGE MODE", script)
+
+    # C3: malformed --variables is a structured INVALID (exit 2), never a traceback
+    def test_c3_builder_rejects_malformed_variables(self):
+        m = self._r3_map()
+        journeys = [{"schemaVersion": "1.0.0", "id": "r3-j", "map": "r3-map",
+                     "initial": {"role": "r1", "node": "a"},
+                     "steps": [{"type": "act", "action": "brew pail", "target": "b", "expect": "allowed"}]}]
+        self.write_pair(m, journeys)
+        for bad in ([], {"mapId": "r3-map", "variables": [1, "str", None]}, {"mapId": "r3-map", "variables": {"a": 1}}):
+            var_path = self.dir / "vars.json"
+            var_path.write_text(json.dumps(bad))
+            r = self.run_builder(self.dir / "pkg", "--variables", str(var_path))
+            self.assertEqual(r.returncode, 2, f"{bad}: {r.stdout}{r.stderr}")
+            self.assertIn("INVALID", r.stdout)
+            self.assert_no_traceback(r)
+
+    # C4: the doctor never emits a traceback (bad variables, minimal map, list map)
+    def test_c4_doctor_never_crashes(self):
+        self.write_pair(self._r3_map())
+        var_path = self.dir / "vars.json"
+        var_path.write_text(json.dumps({"mapId": "r3-map", "variables": [1]}))
+        r = self.run_tool(str(TOOLS / "map_doctor.py"), "--map", str(self.map_path), "--variables", str(var_path))
+        self.assert_no_traceback(r)
+        self.assertIn("variable_matrix_malformed_entry", r.stdout + r.stderr)
+        for broken in ('{"id":"x"}', "[1,2]"):
+            p = self.dir / "broken.json"
+            p.write_text(broken)
+            r = self.run_tool(str(TOOLS / "map_doctor.py"), "--map", str(p), "--no-validate")
+            self.assert_no_traceback(r)
+            self.assertEqual(r.returncode, 2, broken)
+            self.assertIn("could not analyze", r.stdout + r.stderr)
+
+    # C5: --trace pointing at an existing directory is refused cleanly (exit 2)
+    def test_c5_runner_refuses_directory_trace(self):
+        self.write_pair(self._r3_map(), [{"schemaVersion": "1.0.0", "id": "r3-j", "map": "r3-map",
+                                          "initial": {"role": "r1", "node": "a"},
+                                          "steps": [{"type": "checkpoint", "label": "cp"}]}])
+        (self.dir / "adir").mkdir()
+        r = self.run_tool(str(TOOLS / "run_journeys.py"), "--map", str(self.map_path),
+                          "--journeys", str(self.journeys_path), "--trace", str(self.dir / "adir"))
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("TRACE REFUSED", r.stdout)
+        self.assert_no_traceback(r)
+
+    # C6: coverage counts exercised permissions for whitespace vocabulary actions
+    def test_c6_coverage_counts_spaced_actions(self):
+        m = self._r3_map()
+        journeys = [{"schemaVersion": "1.0.0", "id": "space-j", "map": "r3-map",
+                     "initial": {"role": "r1", "node": "a"},
+                     "steps": [{"type": "move", "to": "b", "expect": "allowed"},
+                               {"type": "act", "action": "brew pail", "target": "b", "expect": "allowed"}]}]
+        self.write_pair(m, journeys)
+        r = self.run_runner()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        trace = json.loads((self.dir / "trace.json").read_text())
+        perms = trace["coverage"]["permissions"]
+        self.assertIn("role:r1|brewer|node:b", perms["exercised"], perms)
+        self.assertNotIn("role:r1|brewer|node:b", perms["unexercised"], perms)
+        act_event = trace["journeys"][0]["events"][1]
+        self.assertEqual(act_event.get("action"), "brew pail")
+        self.assertEqual(act_event.get("actual"), "allowed")
+
+    # C7: 'expect' on a step type that never enforces it warns
+    def test_c7_expect_on_checkpoint_warns(self):
+        m = self._r3_map()
+        journeys = [{"schemaVersion": "1.0.0", "id": "cp-j", "map": "r3-map",
+                     "initial": {"role": "r1", "node": "a"},
+                     "steps": [{"type": "checkpoint", "label": "cp", "expect": "denied"}]}]
+        self.write_pair(m, journeys)
+        r = self.run_validator()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("'expect' on a 'checkpoint' step is never enforced", r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

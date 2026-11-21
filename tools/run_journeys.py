@@ -27,7 +27,7 @@ from fsutils import atomic_write_text, guard_output_against_inputs  # noqa: E402
 from vocabulary import ACTION_TO_RELATION as DEFAULT_RELATION  # noqa: E402
 from vocabulary import effective_vocabulary  # noqa: E402
 
-TOOL_VERSION = "1.2.0"
+TOOL_VERSION = "1.3.0"
 
 # findings that flip a journey to FAIL; everything else (missing_edge,
 # advisory structural notes) is recorded as evidence without failing the run
@@ -151,7 +151,7 @@ def run_journey(journey, nodes, edges, perms, vocab=None, role_caps=None, adapte
                         "adapter": observation,
                     })
             event(i, "pass" if passed else "fail", f"move {from_node} -> {target}: {actual}",
-                  node=target, fromNode=from_node, adapter=observation)
+                  node=target, fromNode=from_node, adapter=observation, actual=actual)
             if actual == "allowed" and edge_ok and state_ok:
                 current = target  # observational or asserted, the move still happened
             if expected is None:
@@ -187,7 +187,8 @@ def run_journey(journey, nodes, edges, perms, vocab=None, role_caps=None, adapte
                         "kind": "adapter_disagreement", "step": i, "stepType": "act",
                         "mapDecision": actual, "adapter": observation,
                     })
-            event(i, "pass" if passed else "fail", f"act {step['action']} on {target}: {actual}", node=target, adapter=observation)
+            event(i, "pass" if passed else "fail", f"act {step['action']} on {target}: {actual}",
+                  node=target, adapter=observation, action=step["action"], actual=actual)
             if not passed:
                 findings.append({"kind": "journey_expectation_mismatch", "step": i, "expected": expected, "actual": actual, "target": target})
         elif typ == "assert_unreachable":
@@ -236,14 +237,18 @@ def compute_coverage(project_map: dict, results: list) -> dict:
             node = event.get("node")
             if node is not None:
                 touched_nodes.add(node)
-            if event["detail"].startswith("move ") and event["detail"].endswith(": allowed"):
+            # Round-3 C6: exercise accounting reads the structured event fields
+            # (actual / action), never the human-readable detail string — a
+            # vocabulary action containing whitespace ("brew pail") used to be
+            # split() into the wrong relation and dropped from `exercised`.
+            if event.get("actual") == "allowed" and event.get("fromNode") is not None:
                 src = event.get("fromNode")
                 if src is not None and node is not None:
                     used_edges.add((src, node))
                     exercised_perms.add((f"role:{role}", "viewer", f"node:{node}"))
-            elif event["detail"].startswith("act ") and event["detail"].endswith(": allowed"):
+            elif event.get("actual") == "allowed" and event.get("action") is not None:
                 if node is not None:
-                    action = event["detail"].split()[1]
+                    action = event["action"]
                     relation = effective_vocabulary(project_map).get(action, action)
                     exercised_perms.add((f"role:{role}", relation, f"node:{node}"))
 
@@ -379,7 +384,11 @@ def main():
     results, coverage, expanded_from = execute(project_map, journeys, adapter_name=args.adapter)
     trace = build_trace(project_map, journeys, results, map_path=args.map, journeys_path=args.journeys,
                         coverage=coverage, expanded_from=expanded_from or None)
-    write_trace(trace, args.trace)
+    try:
+        write_trace(trace, args.trace)
+    except OSError as e:  # Round-3 C5: e.g. --trace points at a directory
+        print(f"TRACE REFUSED: cannot write {args.trace}: {e}")
+        return 2
     for result in results:
         print(f"{'PASS' if result['passed'] else 'FAIL'} {result['journeyId']} ({len(result['events'])} events)")
         for finding in result["findings"]: print(f"  FINDING {finding}")

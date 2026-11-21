@@ -217,7 +217,12 @@ def main() -> int:
                 print(f"ERROR: {e}")
             return 2
 
-    errors, warnings = doctor(project_map, journeys, variables)
+    try:
+        errors, warnings = doctor(project_map, journeys, variables)
+    except Exception as e:  # never crash (Round-3 C4: --no-validate on a
+        # minimal/list document, or a malformed --variables, used to traceback)
+        print(f"ERROR: doctor could not analyze the document: {type(e).__name__}: {e}")
+        return 2
     for w in warnings:
         print(f"WARNING: {w}")
     if errors:

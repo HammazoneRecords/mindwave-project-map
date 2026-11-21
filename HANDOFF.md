@@ -1,9 +1,9 @@
 # MindWave Project Map — Handoff
 
-**Status:** REMEDIATION COMPLETE (audit phases 0-8 landed; depth features live)
+**Status:** REMEDIATION COMPLETE + two adversarial re-audits remediated (round 3: 2026-11-21, suite 69 green)
 **Repository:** https://github.com/HammazoneRecords/mindwave-project-map
 **Branch:** `main`
-**Verified remote commit:** see REMEDIATION_PLAN.md progress log (post-audit full remediation, 2026-11-20)
+**Verified remote commit:** see REMEDIATION_PLAN.md progress log (round-3 fixes, 2026-11-21)
 
 ## What is complete
 

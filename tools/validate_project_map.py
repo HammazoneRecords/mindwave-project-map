@@ -297,6 +297,13 @@ def validate_journeys(data, map_data, path):
                     errors.append(f"{sp}: unknown target node '{target}'")
             if styp == "assert_unreachable" and s.get("target") not in node_ids:
                 errors.append(f"{sp}: unknown target node '{s.get('target')}' for absence claim")
+            # Round-3 C7: 'expect' is enforced for move/act steps only; anywhere
+            # else it is a silent no-op the author believes is being checked
+            if s.get("expect") is not None and styp not in ("move", "act"):
+                warnings.append(
+                    f"{sp}: 'expect' on a '{styp}' step is never enforced — remove it "
+                    "(only move and act steps carry expectations)"
+                )
 
     # Phase 7.5: a conditional edge whose state key no journey ever sets is a dead guard
     guarded = set()
@@ -315,6 +322,17 @@ def validate_journeys(data, map_data, path):
             "that edge is untraversable as declared"
         )
 
+    return errors, warnings
+
+
+def validate_variables(data, path):
+    """Return (errors, warnings) for a Variable Matrix document (Round-3 C3:
+    the builder used to call .get() on it ungated and crashed on a list)."""
+    errors: list[str] = []
+    warnings: list[str] = []
+    schema_errors = _schema_gate(data, "variable.schema.json", path)
+    if schema_errors:
+        return schema_errors, ["semantic checks skipped: schema errors present"]
     return errors, warnings
 
 

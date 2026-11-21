@@ -379,3 +379,14 @@ That is **Pac-Man time travel**: the project can see what a change does before t
 - [x] Differential traces (`tools/diff_traces.py`).
 - [x] Conditional edges (`when.state`) with trace-resident state.
 - [x] Viewer reads runner-derived `links.json`/`findings.json` in package mode (invariant 4 conformance test).
+
+## Round-3 adversarial check (2026-11-21) — done
+
+- [x] Viewer escapes every dynamic HTML field (journey titles, trace details, findings messages, variables cards); index-based click handlers.
+- [x] Viewer package mode reads the package's own map/journeys/trace first (../examples is the fallback); mode banner.
+- [x] Builder schema-gates --variables (structured INVALID, exit 2) and never tracebacks.
+- [x] map_doctor never crashes (malformed variables, minimal/list maps via --no-validate).
+- [x] Runner refuses --trace pointing at a directory (TRACE REFUSED, exit 2).
+- [x] Coverage uses structured event action/actual fields (whitespace vocabulary actions counted correctly).
+- [x] Validator warns on 'expect' for step types that never enforce it.
+- [x] CI findings-gate is per-fixture (brewery's intentional missing_edge advisory is the baseline).

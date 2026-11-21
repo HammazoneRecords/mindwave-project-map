@@ -60,24 +60,51 @@ def _check_file_line(file: str, line: int, symbol: str | None, kind: str, role: 
     return findings
 
 
-def verify_variables(variables: dict, project_map: dict, journeys: list) -> list[dict]:
-    """Return raw findings for every stale or dangling matrix reference."""
+def verify_variables(variables, project_map, journeys) -> list[dict]:
+    """Return raw findings for every stale or dangling matrix reference.
+
+    Round-3 C3/C4: never crash on a malformed matrix — a document that is not
+    an object, or an entry that is not an object, becomes a finding instead of
+    a traceback (the builder and doctor both call this)."""
     findings: list[dict] = []
-    node_ids = {n["id"] for n in project_map["nodes"]}
-    journey_by_id = {j["id"]: j for j in journeys}
+    if not isinstance(variables, dict):
+        findings.append({
+            "kind": "variable_matrix_malformed_document", "step": 0,
+            "variable": "<matrix>", "reference": "the Variable Matrix is not a JSON object",
+        })
+        return findings
+    if not isinstance(project_map, dict) or "nodes" not in project_map:
+        findings.append({
+            "kind": "variable_matrix_malformed_document", "step": 0,
+            "variable": "<matrix>", "reference": "the Map document is not a valid object",
+        })
+        return findings
+    node_ids = {n["id"] for n in project_map["nodes"] if isinstance(n, dict) and "id" in n}
+    journey_by_id = {j["id"]: j for j in journeys if isinstance(j, dict) and "id" in j}
 
     for index, var in enumerate(variables.get("variables", [])):
+        if not isinstance(var, dict):
+            findings.append({
+                "kind": "variable_matrix_malformed_entry", "step": index,
+                "variable": f"<entry {index}>",
+                "reference": "entry is not a JSON object",
+            })
+            continue
         var_id = var.get("id", f"<variable {index}>")
         kind = var.get("kind", "")
         symbol = _identifier(var.get("signature", ""))
 
-        defined = var.get("definedIn", {})
+        defined = var.get("definedIn") or {}
+        if not isinstance(defined, dict):
+            defined = {}
         findings.extend(_check_file_line(
             defined.get("file", ""), defined.get("line", -1),
             symbol, kind, "definedIn", var_id, index,
         ))
 
-        for ref in var.get("usedBy", []):
+        for ref in var.get("usedBy", []) or []:
+            if not isinstance(ref, dict):
+                ref = {}
             findings.extend(_check_file_line(
                 ref.get("file", ""), ref.get("line", -1),
                 symbol, kind, "usedBy", var_id, index,
@@ -90,7 +117,9 @@ def verify_variables(variables: dict, project_map: dict, journeys: list) -> list
                     "variable": var_id, "node": node_id,
                 })
 
-        for ref in var.get("journeySteps", []):
+        for ref in var.get("journeySteps", []) or []:
+            if not isinstance(ref, dict):
+                ref = {}
             jid = ref.get("journeyId", "")
             step = ref.get("step", -1)
             journey = journey_by_id.get(jid)
