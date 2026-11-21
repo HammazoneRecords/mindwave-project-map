@@ -197,3 +197,21 @@ A second cold independent agent audit at `291d6cc` (24+ novel attacks, own fixtu
 Also fixed in the same pass (fact-checker discovery, agent near-miss N3): the CI findings-gate compared both packages against one scalar baseline (`0`) while the brewery fixture legitimately produces 1 advisory `missing_edge` finding — the gate is now per-fixture (`mindwavemine=0`, `self=0`, `brewery=1` in `tests/baseline/findings-count.txt`).
 
 Suite after round 3: **69 tests green** (62 + 7 pins). Traces regenerated at toolVersion 1.3.0 (events gain `action`/`actual`); Variable Matrix re-synced to shifted lines; packages still byte-deterministic across TZ/hash-seed.
+
+## Round 4 — founder critique scorecard (2026-11-21)
+
+The founder reviewed the project critically (points A–E plus adoption weaknesses and the CI gate semantics). Every claim was verified against the code before acting; the actionable ones landed the same day:
+
+| Claim | Verdict (verified) | Action this round |
+|---|---|---|
+| A. Declarative engine cannot establish a real app behaves as declared | **True by construction** — `DeclarativeMapAdapter` consults the Map, so adapter agreement is tautological; no dashboard load, API call, or button behavior is ever exercised | Documented as THE gap (README, CONTRIBUTING "What the project is not", TERMINOLOGY modes table). No code can fix this without a live system; the adapter contract remains the plug point |
+| B. Adapter is a contract, not an integration | **True** — exactly one adapter class | Unchanged; MindWaveMine integration is the stated first real surface |
+| C. Viewer gaps: placeholder viewport, no playback/upload/3D/keyboard nav, fixture assumptions; portability unproven | **True on all counts** — `placeholder` literally in source; no upload/keydown/playback code; package portability itself was already fixed in Round 3 (C2) with conformance pins | Playback/3D/upload stay roadmap; honest-status wording added to CONTRIBUTING |
+| D. Observe/Test/Simulate/Steer should be explicit modes | **True** — Journey carries two meanings | `formalization/TERMINOLOGY.md` now defines the four operating modes with honest per-mode status |
+| E. Variable Matrix relationships are maintained by hand | **True** — declared refs + source lines, no scanner tool | Accepted limitation; a source scanner is roadmap work, not built this round |
+| CI findings gate compares counts — a swapped critical finding is invisible | **True** — `count > baseline` semantics | **Replaced**: `tools/findings_gate.py` compares findings by identity (`kind|category|severity|confidence|status|message|mapId|journeyId|step`; volatile runId/hashes excluded). NEW identity fails CI even at unchanged count; RESOLVED never blocks; `--update` retires baselines consciously. Baseline `tests/baseline/findings-identity.txt` replaces `findings-count.txt`; 10 pins in `tests/test_findings_gate.py` |
+| No tagged release, no contribution infra, no obvious entry point, docs extensive | **True** — zero tags, no CONTRIBUTING/CHANGELOG, 11 md files | **v0.1.0 tagged**; `CONTRIBUTING.md` + `CHANGELOG.md` added; README "Quick start" (clone → validate → package → viewer → suite + reading order) added |
+
+Scorecard summary: the architecture/invariants/engine discipline hold (three audit rounds, deterministic outputs, no tracebacks); the product promise exceeds the current evidence — declared-model testing only, viewer experience partial, adoption surface thin. Round 4 closes the gate-semantics and adoption items; the live adapter remains the single biggest functional gap and nothing in this round pretends otherwise.
+
+Suite after round 4: **79 tests green** (69 + 10 gate pins).

@@ -390,3 +390,14 @@ That is **Pac-Man time travel**: the project can see what a change does before t
 - [x] Coverage uses structured event action/actual fields (whitespace vocabulary actions counted correctly).
 - [x] Validator warns on 'expect' for step types that never enforce it.
 - [x] CI findings-gate is per-fixture (brewery's intentional missing_edge advisory is the baseline).
+
+## Round 4 — founder critique + adoption (2026-11-21) — done
+
+- [x] Findings gate compares by IDENTITY (kind/category/severity/confidence/status/message/mapId/journeyId/step), not count — a swapped critical finding now fails CI; resolved findings never block (`tools/findings_gate.py`, identity baseline, 10 pins).
+- [x] Observe / Test / Simulate / Steer defined as explicit operating modes with honest status (TERMINOLOGY.md).
+- [x] README Quick start: clone → validate → package → viewer → suite, plus a reading order for new developers.
+- [x] CONTRIBUTING.md (ground rules, identity-gate policy, fixture recipe, "what the project is not yet").
+- [x] CHANGELOG.md; repository tagged **v0.1.0**.
+- [ ] Live adapter (Test/Steer against a real running system) — still THE functional gap; unchanged this round.
+- [ ] Viewer playback, map upload, keyboard navigation, 3D maze, room/product viewport — still open, roadmap.
+- [ ] Source scanner to auto-generate Variable Matrix relationships — open, becomes urgent as projects grow.

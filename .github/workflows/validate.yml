@@ -45,17 +45,12 @@ jobs:
       - name: Full test suite (23-case audit suite + property fuzz + guards)
         run: python3 -m unittest discover -s tests -v
 
-      - name: Fail on new findings vs per-fixture baseline
+      - name: Fail on new findings vs identity baseline (by kind/category/severity, not count)
         run: |
-          gate() { # name, package-dir
-            count=$(python3 -c "import json;print(len(json.load(open('$2/findings.json'))))")
-            base=$(grep "^$1=" tests/baseline/findings-count.txt | cut -d= -f2)
-            echo "$1: $count findings (baseline $base)"
-            if [ "$count" -gt "$base" ]; then echo "NEW FINDINGS in $1 above baseline"; exit 1; fi
-          }
-          gate mindwavemine build/mindwavemine-inspection
-          gate self build/self-inspection
-          gate brewery build/brewery-inspection
+          set -e
+          python3 tools/findings_gate.py --fixture mindwavemine --package build/mindwavemine-inspection
+          python3 tools/findings_gate.py --fixture self         --package build/self-inspection
+          python3 tools/findings_gate.py --fixture brewery      --package build/brewery-inspection
 
       - uses: actions/upload-artifact@v4
         with:

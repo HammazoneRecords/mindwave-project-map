@@ -40,6 +40,35 @@ The first release establishes the vocabulary, schema direction, example Map, and
 
 **Requirements:** Python >= 3.9 (the tools use `str.removeprefix`). No third-party runtime dependencies — the tools run on the standard library alone.
 
+## Quick start
+
+Clone and run — no install step, no dependencies:
+
+```bash
+git clone https://github.com/HammazoneRecords/mindwave-project-map
+cd mindwave-project-map
+
+# 1. validate a Map + Journeys (schema + semantics)
+python3 tools/validate_project_map.py \
+  --map examples/mindwavemine.map.json \
+  --journeys examples/mindwavemine.journeys.json
+
+# 2. build one portable inspection package (validate + run + export)
+python3 tools/build_inspection_package.py \
+  --map examples/mindwavemine.map.json \
+  --journeys examples/mindwavemine.journeys.json \
+  --output build/mindwavemine-inspection
+
+# 3. browse the package in the viewer (package mode, no repo needed)
+cp viewer/index.html build/mindwavemine-inspection/
+python3 -m http.server 8000 --directory build/mindwavemine-inspection
+
+# 4. run the test suite (79 tests)
+python3 -m unittest discover -s tests -v
+```
+
+Where to start reading: `formalization/PROJECT_MAP.md` (architecture and the five invariants), then `formalization/TERMINOLOGY.md` (the stable language), then `REMEDIATION_PLAN.md` (what has been fixed and how it was verified). `docs/SELF_ASSESSMENT.md` states honestly what is proven and what is still open.
+
 An independent audit (2026-11-17) found the tools enforce less than this README claims. The full remediation plan has since landed (phases 0–8 of [REMEDIATION_PLAN.md](./REMEDIATION_PLAN.md)): schema + semantic validation gates execution, outputs can never clobber inputs, every Trace and Finding carries content-hash provenance, `edge.requires` and entry nodes are enforced, packages are truthful (exact links, Map-derived diagrams, verified Variable Matrix), and the audit's 23 adversarial cases are committed tests — plus a 300-seed property fuzz, a GitHub Actions CI, and depth features (proofs of absence, adapter contract, matrix Journeys, differential traces, conditional edges).
 
 ## Project shape
@@ -54,6 +83,7 @@ tools/
   map_derived.py              # flowchart/pseudocode generated FROM the supplied Map
   verify_variables.py         # Variable Matrix reference verification
   findings.py                 # rule-based Finding taxonomy (category/severity/confidence)
+  findings_gate.py            # CI gate: compares findings by identity, not count
   fsutils.py                  # overwrite guard + atomic writes
   schema_lite.py              # vendored dependency-free JSON Schema subset validator
   vocabulary.py               # default action->relation vocabulary; Map-level override

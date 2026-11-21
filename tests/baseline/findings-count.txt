@@ -1,3 +1,0 @@
-mindwavemine=0
-self=0
-brewery=1
