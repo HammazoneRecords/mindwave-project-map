@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "jlp-launch-readiness",
+  "title": "Jamaican Laws Portal — section population audit (2026-12-13)",
+  "map": "jamaican-laws-portal",
+  "initial": "library",
+  "steps": [
+    { "id": "s1", "node": "library", "finding": { "kind": "blocker", "severity": "critical", "status": "open", "message": "Live site shows 0 statutes — publish gate holds all 613 instruments. Local has RTA published (1). Blocker: finish RTA QA (~29 missing section starts, definitions layout, schedule tables p150-159).", "source": "PUBLISH_QUEUE.md + live /api/statutes check" } },
+    { "id": "s2", "node": "reader", "finding": { "kind": "gap", "severity": "high", "status": "open", "message": "Reader works for published acts (RTA locally: 123 full-text sections + TOC/audio/offline). Needs full-text for every published act — provisions table alone is catchlines.", "source": "act_sections_fulltext local table" } },
+    { "id": "s3", "node": "search", "finding": { "kind": "gap", "severity": "high", "status": "open", "message": "Both search APIs gated to published; empty until first publish. Full-text search quality depends on the same fulltext pipeline.", "source": "server.ts gate commit d1fa9a5" } },
+    { "id": "s4", "node": "rights", "finding": { "kind": "content", "severity": "medium", "status": "open", "message": "6 hand-written SEED_RIGHTS entries (prototype). Needs: real Charter of Fundamental Rights enumeration + connect each right to its supporting statute provision (currently no link to corpus).", "source": "seed-statutes.ts /api/rights" } },
+    { "id": "s5", "node": "civics", "finding": { "kind": "content", "severity": "medium", "status": "open", "message": "6 professions (Barber etc.) from profession-laws.json — prototype. Needs: profession list coverage + map each profession to its governing act(s) in the corpus (the register's Regulation of Professions area has 13 acts to start).", "source": "profession-laws.json" } },
+    { "id": "s6", "node": "scenarios", "finding": { "kind": "content", "severity": "medium", "status": "open", "message": "6 hand-written scenarios. Each references rights/statutes textually but has no live provision links. Expand set + wire citations to published provisions.", "source": "scenarios.json" } },
+    { "id": "s7", "node": "compare", "finding": { "kind": "gap", "severity": "low", "status": "open", "message": "Compare works but needs >=2 published acts to be meaningful.", "source": "/api/statutes gated" } },
+    { "id": "s8", "node": "legalaid", "finding": { "kind": "content", "severity": "medium", "status": "open", "message": "Static contact list — verify against Legal Aid Council / LIPJ official contacts before launch (small but user-trust critical).", "source": "LegalAid.tsx" } },
+    { "id": "s9", "node": "glossary", "finding": { "kind": "content", "severity": "low", "status": "open", "message": "~9-21 static terms. Expand legal-term glossary; can be sourced from act interpretation sections over time.", "source": "Glossary.tsx" } },
+    { "id": "s10", "node": "faq", "finding": { "kind": "content", "severity": "low", "status": "open", "message": "7 static questions. Expand + cross-link to rights/scenarios.", "source": "FAQ.tsx" } },
+    { "id": "s11", "node": "disclaimer", "finding": { "kind": "review", "severity": "high", "status": "open", "message": "Legal positioning must state: unofficial, machine-extracted, provisional transcription, Gazette print copies authoritative (LIPJ's own framing). Final pass before public announcement.", "source": "Disclaimer.tsx + OCR_ROUTE_DECISION" } },
+    { "id": "s12", "node": "chatbot", "finding": { "kind": "config", "severity": "low", "status": "open", "message": "Legal Assistant needs GEMINI_API_KEY — not configured. Launch without it or provide key.", "source": "server.ts getGeminiClient" } },
+    { "id": "s13", "node": "review", "finding": { "kind": "decision", "severity": "medium", "status": "open", "message": "Review queue works for pilot acts; scale decision pending (triage pre-pass design exists; 36,526 margin anchors parked for pass 2).", "source": "review GUI + anchor_triage design" } },
+    { "id": "s14", "node": "pwa", "finding": { "kind": "test", "severity": "low", "status": "open", "message": "PWA + offline download functional in prototype; retest with a real published full-text act.", "source": "sw.js + offlineStorage" } }
+  ]
+}

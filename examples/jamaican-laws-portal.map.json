@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "jamaican-laws-portal",
+  "title": "Jamaican Laws Portal — law.mindwaveja.com",
+  "nodes": [
+    { "id": "library", "type": "screen", "title": "Statute Library" },
+    { "id": "reader", "type": "screen", "title": "Act Reader (full text)" },
+    { "id": "search", "type": "screen", "title": "Search (provisions full-text)" },
+    { "id": "rights", "type": "screen", "title": "Know Your Rights hub" },
+    { "id": "civics", "type": "screen", "title": "Profession Laws (civics)" },
+    { "id": "scenarios", "type": "screen", "title": "Legal Scenarios" },
+    { "id": "compare", "type": "screen", "title": "Statute Compare" },
+    { "id": "legalaid", "type": "screen", "title": "Legal Aid contacts" },
+    { "id": "glossary", "type": "screen", "title": "Glossary" },
+    { "id": "faq", "type": "screen", "title": "FAQ" },
+    { "id": "disclaimer", "type": "screen", "title": "Disclaimer" },
+    { "id": "admin", "type": "screen", "title": "Admin upload/import" },
+    { "id": "review", "type": "screen", "title": "Anchor Review Queue" },
+    { "id": "chatbot", "type": "feature", "title": "Legal Assistant chatbot" },
+    { "id": "pwa", "type": "feature", "title": "PWA offline access" },
+    { "id": "corpus-db", "type": "system", "title": "Postgres jlp_corpus (instruments/versions/provisions/act_sections_fulltext)" },
+    { "id": "fulltext-pipeline", "type": "system", "title": "extract_fulltext.py -> act_sections_fulltext (word-TSV based)" },
+    { "id": "publish-gate", "type": "system", "title": "law_versions.status='published' gate on every public surface" }
+  ],
+  "edges": [
+    { "from": "library", "to": "reader", "type": "navigation" },
+    { "from": "search", "to": "reader", "type": "navigation" },
+    { "from": "rights", "to": "reader", "type": "reference", "note": "DESIRED: right -> supporting provision" },
+    { "from": "scenarios", "to": "rights", "type": "reference" },
+    { "from": "civics", "to": "library", "type": "reference", "note": "DESIRED: profession -> its acts" },
+    { "from": "fulltext-pipeline", "to": "corpus-db", "type": "data" },
+    { "from": "corpus-db", "to": "publish-gate", "type": "data" },
+    { "from": "publish-gate", "to": "library", "type": "data" },
+    { "from": "publish-gate", "to": "reader", "type": "data" },
+    { "from": "publish-gate", "to": "search", "type": "data" }
+  ],
+  "roles": ["citizen", "reviewer", "admin"],
+  "capabilities": ["browse", "search", "read-fulltext", "review", "publish"],
+  "permissions": [
+    { "subject": "role:citizen", "relation": "viewer", "object": "node:library" },
+    { "subject": "role:citizen", "relation": "viewer", "object": "node:reader" },
+    { "subject": "role:reviewer", "relation": "editor", "object": "node:review" },
+    { "subject": "role:admin", "relation": "editor", "object": "node:admin" }
+  ],
+  "constraints": [
+    "One act published at a time, never batch (PUBLISH_RUNBOOK).",
+    "Every public surface serves only status='published' versions.",
+    "Corpus provisions are catchlines for 81% of rows — only act_sections_fulltext rows are real law text.",
+    "Cloudflare caches API JSON — responses must send Cache-Control: no-cache."
+  ],
+  "metadata": {
+    "audited": "2026-12-13",
+    "live": "https://law.mindwaveja.com",
+    "repos": {
+      "portal": "HammazoneRecords/Jamaican-Laws-Portal (private)",
+      "scraper": "HammazoneRecords/jamaica-statutes-scraper (private)"
+    },
+    "state": {
+      "published_local": 1,
+      "published_live": 0,
+      "instruments": 613,
+      "fulltext_acts": 1,
+      "rtA_qa": "in-progress: 123 sections extracted, 94 numbered, 109 bodies>300 chars; ~29 section starts missing; definitions + schedule tables pending"
+    }
+  }
+}
