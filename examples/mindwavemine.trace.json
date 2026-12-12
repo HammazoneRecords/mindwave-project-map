@@ -1,6 +1,9 @@
 {
   "schemaVersion": "1.0.0",
   "mapId": "mindwavemine-rd-interface",
+  "runId": "96bfbdc6-f651-4596-9f92-3ca1fcd91f90",
+  "timestamp": "2026-11-21T04:01:48Z",
+  "toolVersion": "1.3.0",
   "journeys": [
     {
       "journeyId": "operator-health-check",
@@ -12,12 +15,20 @@
         {
           "step": 1,
           "outcome": "pass",
-          "detail": "move dashboard -> api_health: allowed"
+          "detail": "move dashboard -> api_health: allowed",
+          "node": "api_health",
+          "fromNode": "dashboard",
+          "adapter": {
+            "reachable": true,
+            "status": "granted"
+          },
+          "actual": "allowed"
         },
         {
           "step": 2,
           "outcome": "pass",
-          "detail": "checkpoint: health-endpoint-visible"
+          "detail": "checkpoint: health-endpoint-visible",
+          "node": "api_health"
         }
       ],
       "findings": []
@@ -32,17 +43,32 @@
         {
           "step": 1,
           "outcome": "pass",
-          "detail": "move dashboard -> concept_creator: allowed"
+          "detail": "move dashboard -> concept_creator: allowed",
+          "node": "concept_creator",
+          "fromNode": "dashboard",
+          "adapter": {
+            "reachable": true,
+            "status": "granted"
+          },
+          "actual": "allowed"
         },
         {
           "step": 2,
           "outcome": "pass",
-          "detail": "act create on concept_fabrication: allowed"
+          "detail": "act create on concept_fabrication: allowed",
+          "node": "concept_fabrication",
+          "adapter": {
+            "allowed": true,
+            "evidence": "permission (role:operator, creator, node:concept_fabrication) present"
+          },
+          "action": "create",
+          "actual": "allowed"
         },
         {
           "step": 3,
           "outcome": "pass",
-          "detail": "checkpoint: concept-created"
+          "detail": "checkpoint: concept-created",
+          "node": "concept_creator"
         }
       ],
       "findings": []
@@ -57,25 +83,193 @@
         {
           "step": 1,
           "outcome": "pass",
-          "detail": "move dashboard -> reports: allowed"
+          "detail": "move dashboard -> reports: allowed",
+          "node": "reports",
+          "fromNode": "dashboard",
+          "adapter": {
+            "reachable": true,
+            "status": "granted"
+          },
+          "actual": "allowed"
         },
         {
           "step": 2,
           "outcome": "pass",
-          "detail": "move reports -> concept_creator: denied"
+          "detail": "move reports -> concept_creator: denied",
+          "node": "concept_creator",
+          "fromNode": "reports",
+          "adapter": {
+            "reachable": false,
+            "status": "no viewer permission"
+          },
+          "actual": "denied"
         },
         {
           "step": 3,
           "outcome": "pass",
-          "detail": "act create on concept_fabrication: denied"
+          "detail": "act create on concept_fabrication: denied",
+          "node": "concept_fabrication",
+          "adapter": {
+            "allowed": false,
+            "evidence": "permission (role:reviewer, creator, node:concept_fabrication) absent"
+          },
+          "action": "create",
+          "actual": "denied"
         },
         {
           "step": 4,
           "outcome": "pass",
-          "detail": "checkpoint: read-only-boundary-held"
+          "detail": "checkpoint: read-only-boundary-held",
+          "node": "reports"
         }
       ],
       "findings": []
     }
-  ]
+  ],
+  "mapSha256": "1eb1ce82a059b2cdb0714448ea15f14e4d2fd4249cac54d41560acef92325e69",
+  "journeysSha256": "e55fc1937d51fa2b7428f2c4bc6c500bb89e01ee590a646a779e52daab479d17",
+  "coverage": {
+    "nodes": {
+      "total": 12,
+      "touched": [
+        "api_health",
+        "concept_creator",
+        "concept_fabrication",
+        "reports"
+      ],
+      "untouched": [
+        "artifact_ingestion",
+        "batch_handoff",
+        "dashboard",
+        "handoff_generation",
+        "ingestion",
+        "neural_bridge",
+        "settings",
+        "workspace_status"
+      ]
+    },
+    "edges": {
+      "total": 11,
+      "used": [
+        [
+          "dashboard",
+          "api_health"
+        ],
+        [
+          "dashboard",
+          "concept_creator"
+        ],
+        [
+          "dashboard",
+          "reports"
+        ]
+      ],
+      "unused": [
+        [
+          "batch_handoff",
+          "handoff_generation"
+        ],
+        [
+          "concept_creator",
+          "concept_fabrication"
+        ],
+        [
+          "dashboard",
+          "batch_handoff"
+        ],
+        [
+          "dashboard",
+          "ingestion"
+        ],
+        [
+          "dashboard",
+          "neural_bridge"
+        ],
+        [
+          "dashboard",
+          "settings"
+        ],
+        [
+          "ingestion",
+          "artifact_ingestion"
+        ],
+        [
+          "settings",
+          "workspace_status"
+        ]
+      ]
+    },
+    "permissions": {
+      "declared": 13,
+      "exercised": [
+        "role:operator|creator|node:concept_fabrication",
+        "role:operator|viewer|node:api_health",
+        "role:operator|viewer|node:concept_creator",
+        "role:reviewer|viewer|node:reports"
+      ],
+      "unexercised": [
+        "role:operator|creator|node:artifact_ingestion",
+        "role:operator|creator|node:handoff_generation",
+        "role:operator|viewer|node:batch_handoff",
+        "role:operator|viewer|node:dashboard",
+        "role:operator|viewer|node:ingestion",
+        "role:operator|viewer|node:neural_bridge",
+        "role:operator|viewer|node:reports",
+        "role:operator|viewer|node:settings",
+        "role:reviewer|viewer|node:dashboard"
+      ]
+    },
+    "roles": {
+      "operator": {
+        "viewableNodes": [
+          "api_health",
+          "batch_handoff",
+          "concept_creator",
+          "dashboard",
+          "ingestion",
+          "neural_bridge",
+          "reports",
+          "settings"
+        ],
+        "reachableNodes": [
+          "api_health",
+          "batch_handoff",
+          "concept_creator",
+          "dashboard",
+          "ingestion",
+          "neural_bridge",
+          "reports",
+          "settings"
+        ],
+        "unreachableByMovement": [
+          "artifact_ingestion",
+          "concept_fabrication",
+          "handoff_generation",
+          "workspace_status"
+        ]
+      },
+      "reviewer": {
+        "viewableNodes": [
+          "dashboard",
+          "reports"
+        ],
+        "reachableNodes": [
+          "dashboard",
+          "reports"
+        ],
+        "unreachableByMovement": [
+          "api_health",
+          "artifact_ingestion",
+          "batch_handoff",
+          "concept_creator",
+          "concept_fabrication",
+          "handoff_generation",
+          "ingestion",
+          "neural_bridge",
+          "settings",
+          "workspace_status"
+        ]
+      }
+    }
+  }
 }

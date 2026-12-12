@@ -6,38 +6,70 @@
 <style>
 :root{--bg:#080a10;--panel:#111622;--line:#283449;--ink:#e9eef8;--muted:#9aa8be;--cyan:#67e8f9;--purple:#c4b5fd;--orange:#fdba74;--red:#fb7185;--green:#86efac}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -20%,#1b2440,var(--bg) 55%);color:var(--ink);font:14px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace}header{padding:20px 24px;border-bottom:1px solid var(--line)}h1{margin:2px 0 4px;font-size:22px;color:var(--cyan)}.sub{color:var(--muted)}main{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:12px;padding:12px;min-height:calc(100vh - 100px)}section{background:rgba(17,22,34,.9);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}.title{padding:12px 14px;border-bottom:1px solid var(--line);color:var(--purple)}.body{padding:12px;overflow:auto;height:calc(100vh - 155px)}button,select{background:#182238;color:var(--ink);border:1px solid #3b4b69;border-radius:7px;padding:7px 9px;font:inherit;cursor:pointer}button:hover{border-color:var(--cyan)}.node{padding:9px;margin:7px 0;border:1px solid #33415b;border-radius:8px;cursor:pointer}.node:hover,.node.active{border-color:var(--cyan);background:#16283a}.node small{display:block;color:var(--muted)}.edge{color:var(--muted);padding:3px 0}.pill{display:inline-block;padding:2px 6px;border-radius:10px;background:#26344b;color:var(--orange);font-size:11px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.card{border:1px solid #33415b;border-radius:8px;padding:10px;margin:8px 0}.ok{color:var(--green)}.bad{color:var(--red)}pre{white-space:pre-wrap;color:#dbeafe}.room{min-height:260px;border:1px dashed #41516f;border-radius:10px;padding:16px;background:linear-gradient(135deg,#131d30,#0d111c)}.room h2{color:var(--cyan)}.trace{border-left:3px solid var(--purple);padding-left:10px;margin:8px 0}.trace.active{background:#16283a;border-left-color:var(--cyan)}.finding{border-left:3px solid var(--red);padding-left:10px;margin:8px 0}@media(max-width:900px){main{grid-template-columns:1fr}.body{height:auto;max-height:480px}}
 </style></head>
-<body><header><div class="sub">MINDWAVE PROJECT MAP · GENERIC INSPECTION SKIN</div><h1>the map is the facts. the journey is the test / steer.</h1><div class="sub">select a node, then watch the related path, trace, and findings resolve together.</div></header>
+<body><header><div class="sub">MINDWAVE PROJECT MAP · GENERIC INSPECTION SKIN · <span id="mode">loading…</span></div><h1>the map is the facts. the journey is the test / steer.</h1><div class="sub">select a node, then watch the related path, trace, and findings resolve together.</div></header>
 <main><section><div class="title">MAP · facts</div><div class="body"><div class="row"><select id="role"></select><button id="reset">reset</button></div><div id="nodes"></div></div></section>
 <section><div class="title">ROOM / PRODUCT · selected surface</div><div class="body"><div class="room" id="room"><h2>select a node</h2><p class="sub">the center column can later host a room visualizer, product screen, website route, or code fallback.</p></div><div class="title" style="margin:12px -12px 0">JOURNEY · test / steer</div><div id="journeys"></div><div class="title" style="margin:12px -12px 0">TRACE · evidence</div><div id="trace"></div><div class="title" style="margin:12px -12px 0">SELECTION · linked context</div><div id="selection" class="card"><span class="sub">click a Map node or Journey step.</span></div></div></section>
 <section><div class="title">VARIABLE / CODE / FINDINGS</div><div class="body"><div class="card"><b>Variable Matrix</b><p class="sub">code relationships will link here by stable IDs.</p><div id="variables">No variable matrix loaded in this generic fixture.</div></div><div id="findings"></div><div class="card"><b>pseudocode</b><pre id="pseudocode">click a Journey step to highlight the related execution path.</pre></div><div class="card"><b>actual source</b><div id="source"><span class="sub">select a linked variable to inspect source context.</span></div></div></div></section></main>
 <script>
-const state={map:null,journeys:[],trace:null,variables:null,role:null,selected:null};
+const state={map:null,journeys:[],trace:null,variables:null,links:null,findings:null,coverage:null,role:null,selected:null,selectedJourney:null,selectedStep:null};
 async function load(){
- const self=new URLSearchParams(location.search).get('fixture')==='self';
- const prefix=self?'project-map-self':'mindwavemine'; const base='../examples/';
- const files=[`${prefix}.map.json`,`${prefix}.journeys.json`,`${prefix}.trace.json`];
- [state.map,state.journeys,state.trace]=await Promise.all(files.map(x=>fetch(base+x).then(r=>r.json())));
- const vr=await fetch(`${base}${prefix}.variables.json`); state.variables=vr.ok?await vr.json():null;
+ // Round-3 C2: package mode FIRST. When the viewer is dropped into a built
+ // inspection package, the package's own map/journeys/trace ARE the model —
+ // no hardcoded ../examples fetches, no mixing two fixtures on one screen.
+ const [pm,pj,pt]=await Promise.all(['map.json','journeys.json','trace.json'].map(tryFetch));
+ if(pm&&pj&&pt){
+  state.map=pm;state.journeys=pj;state.trace=pt;
+  state.variables=await tryFetch('variables.json');
+  mode.textContent='PACKAGE MODE (this directory)';
+ }else{
+  // repo mode: the fixture beside the viewer (viewer/index.html + examples/)
+  const self=new URLSearchParams(location.search).get('fixture')==='self';
+  const prefix=self?'project-map-self':'mindwavemine'; const base='../examples/';
+  const files=[`${prefix}.map.json`,`${prefix}.journeys.json`,`${prefix}.trace.json`];
+  [state.map,state.journeys,state.trace]=await Promise.all(files.map(x=>fetch(base+x).then(r=>r.json())));
+  const vr=await fetch(`${base}${prefix}.variables.json`); state.variables=vr.ok?await vr.json():null;
+  mode.textContent='FIXTURE MODE (../examples/'+prefix+')';
+ }
+ // runner-derived relationships (invariant 4) — both modes
+ state.links=await tryFetch('links.json');
+ state.findings=await tryFetch('findings.json');
+ state.coverage=await tryFetch('coverage.json');
  state.role=state.map.roles[0]; render();
 }
+async function tryFetch(url){try{const r=await fetch(url);return r.ok?await r.json():null}catch(e){return null}}
 function can(role,node){return state.map.permissions.some(p=>p.subject==='role:'+role&&p.object==='node:'+node&&p.relation==='viewer')}
 function esc(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function showSource(){
- const v=state.variables?.variables.find(x=>x.mapNodes.includes(state.selected));
+ const v=state.variables?.variables.find(x=>Array.isArray(x.mapNodes)&&x.mapNodes.includes(state.selected));
  if(!v){source.innerHTML='<span class=sub>select a linked variable to inspect source context.</span>'; return}
  const file=v.definedIn.file, line=v.definedIn.line;
- source.innerHTML=`<div class=sub>${esc(file)}:${line}</div><pre>loading source context…</pre>`;
- try{const text=await fetch('../'+file).then(r=>r.text()); const lines=text.split(/\r?\n/); const from=Math.max(0,line-3),to=Math.min(lines.length,line+2); source.innerHTML=`<div class=sub>${esc(file)}:${line}</div><pre>${lines.slice(from,to).map((x,i)=>`${from+i+1===line?'➜ ':'  '}${from+i+1}: ${esc(x)}`).join('\n')}</pre>`}catch(e){source.innerHTML=`<div class=bad>source unavailable: ${esc(file)}</div>`}
+ source.innerHTML=`<div class=sub>${esc(file)}:${esc(line)}</div><pre>loading source context…</pre>`;
+ try{const text=await fetch('../'+file).then(r=>r.text()); const lines=text.split(/\r?\n/); const from=Math.max(0,line-3),to=Math.min(lines.length,line+2); source.innerHTML=`<div class=sub>${esc(file)}:${esc(line)}</div><pre>${lines.slice(from,to).map((x,i)=>`${from+i+1===line?'➜ ':'  '}${from+i+1}: ${esc(x)}`).join('\n')}</pre>`}catch(e){source.innerHTML=`<div class=bad>source unavailable: ${esc(file)}</div>`}
+}
+function linksIndex(){
+ // selected node -> exact journey-step and trace-event coordinates (package mode)
+ if(!state.links) return null;
+ const entry=(state.links.links||[]).find(l=>l.mapNodeId===state.selected);
+ if(!entry) return {steps:new Set(),events:new Set()};
+ return {
+  steps:new Set(entry.journeySteps.map(x=>`${x.journeyId}:${x.step}`)),
+  events:new Set(entry.traceEvents.map(x=>`${x.journeyId}:${x.event}`))
+ };
 }
 function render(){
- role.innerHTML=state.map.roles.map(r=>`<option ${r===state.role?'selected':''}>${r}</option>`).join('');
- nodes.innerHTML=state.map.nodes.map(n=>`<div class="node ${n.id===state.selected?'active':''}" onclick="selectNode('${n.id}')"><b>${n.title}</b><small>${n.id} · ${n.type} · ${can(state.role,n.id)?'<span class=ok>reachable</span>':'<span class=bad>restricted</span>'}</small></div>`).join('');
- const selected=state.map.nodes.find(n=>n.id===state.selected); room.innerHTML=selected?`<h2>${selected.title}</h2><div class="pill">${selected.type}</div><p>${selected.id}</p><p class="sub">room/product viewport placeholder for this Map node.</p><p>incoming/outgoing links:</p>${state.map.edges.filter(e=>e.from===selected.id||e.to===selected.id).map(e=>`<div class=edge>${e.from} → ${e.to} <span class=pill>${e.type}</span></div>`).join('')}`:'<h2>select a node</h2><p class=sub>one selection. many linked reflections.</p>';
- journeys.innerHTML=state.journeys.map(j=>`<div class=card><b>${j.title}</b><small>${j.id}</small>${j.steps.map((s,i)=>`<div class="trace ${((s.to||s.target||j.initial.node)===state.selected)?'active':''}" onclick="selectStep('${j.id}',${i},'${s.to||s.target||j.initial.node}')">${i+1}. ${s.type} ${s.to||s.target||s.action||s.label||''} <span class=pill>${s.expect||''}</span></div>`).join('')}</div>`).join('');
- trace.innerHTML=state.trace.journeys.map(j=>`<div class=card><b>${j.journeyId}</b> <span class=${j.passed?'ok':'bad'}>${j.passed?'PASS':'FAIL'}</span>${j.events.map((e,i)=>`<div class="trace ${e.detail.includes(state.selected||'§§never')?'active':''}">${i+1}. ${e.detail}</div>`).join('')}</div>`).join('');
- selection.innerHTML=state.selected?`<b>selected:</b> ${state.selected}<br><span class=sub>Map path, Journey steps, Trace events, variables, and source/code links resolve from this shared selection.</span>`:'<span class=sub>click a Map node or Journey step.</span>';
- variables.innerHTML=state.variables?state.variables.variables.filter(v=>(!state.selected||v.mapNodes.includes(state.selected))&&(!state.selectedJourney||v.journeySteps.some(s=>s.journeyId===state.selectedJourney&&s.step===state.selectedStep+1))).map(v=>`<div class="card"><b>${v.name}</b><small>${v.id} · ${v.kind}</small><div class=sub>${v.signature}</div><div>defined: <span class=pill>${v.definedIn.file}:${v.definedIn.line}</span></div><div>maps: ${v.mapNodes.join(', ')}</div></div>`).join('')||'<span class=sub>no linked variables for this selection.</span>':'<span class=sub>no Variable Matrix supplied for this fixture.</span>';
+ // Round-3 C1: EVERY interpolation into innerHTML goes through esc(), and
+ // click handlers carry indexes — never attacker-controlled strings in
+ // onclick attributes (node ids, journey ids, step targets are all
+ // schema-unrestricted strings from the Map/Journey documents).
+ role.innerHTML=state.map.roles.map(r=>`<option ${r===state.role?'selected':''}>${esc(r)}</option>`).join('');
+ nodes.innerHTML=state.map.nodes.map((n,i)=>`<div class="node ${n.id===state.selected?'active':''}" onclick="selectNodeByIdx(${i})"><b>${esc(n.title)}</b><small>${esc(n.id)} · ${esc(n.type)} · ${can(state.role,n.id)?'<span class=ok>reachable</span>':'<span class=bad>restricted</span>'}</small></div>`).join('');
+ const selected=state.map.nodes.find(n=>n.id===state.selected); room.innerHTML=selected?`<h2>${esc(selected.title)}</h2><div class="pill">${esc(selected.type)}</div><p>${esc(selected.id)}</p><p class="sub">room/product viewport placeholder for this Map node.</p><p>incoming/outgoing links:</p>${state.map.edges.filter(e=>e.from===selected.id||e.to===selected.id).map(e=>`<div class=edge>${esc(e.from)} → ${esc(e.to)} <span class=pill>${esc(e.type)}</span></div>`).join('')}`:'<h2>select a node</h2><p class=sub>one selection. many linked reflections.</p>';
+ journeys.innerHTML=state.journeys.map((j,ji)=>{const li=linksIndex();return `<div class=card><b>${esc(j.title)}</b><small>${esc(j.id)}</small>${(j.steps||[]).map((s,i)=>{const coord=j.id+':'+(i+1);const hit=li?li.steps.has(coord):((s.to||s.target||j.initial.node)===state.selected);return `<div class="trace ${state.selected&&hit?'active':''}" onclick="selectStepByIdx(${ji},${i})">${i+1}. ${esc(s.type)} ${esc(s.to||s.target||s.action||s.label||'')} <span class=pill>${esc(s.expect||'')}</span></div>`}).join('')}</div>`}).join('');
+ trace.innerHTML=state.trace.journeys.map(j=>{const li=linksIndex();return `<div class=card><b>${esc(j.journeyId)}</b> <span class=${j.passed?'ok':'bad'}>${j.passed?'PASS':'FAIL'}</span>${j.events.map((e,i)=>{const coord=j.journeyId+':'+(i+1);const hit=li?li.events.has(coord):String(e.detail||'').includes(state.selected||'§§never');return `<div class="trace ${state.selected&&hit?'active':''}">${i+1}. ${esc(e.detail)}</div>`}).join('')}</div>`}).join('');
+ selection.innerHTML=state.selected?`<b>selected:</b> ${esc(state.selected)}<br><span class=sub>Map path, Journey steps, Trace events, variables, and source/code links resolve from this shared selection.</span>`:'<span class=sub>click a Map node or Journey step.</span>';
+ variables.innerHTML=state.variables?state.variables.variables.filter(v=>(!state.selected||(Array.isArray(v.mapNodes)&&v.mapNodes.includes(state.selected)))&&(!state.selectedJourney||(v.journeySteps||[]).some(s=>s.journeyId===state.selectedJourney&&s.step===state.selectedStep+1))).map(v=>`<div class="card"><b>${esc(v.name)}</b><small>${esc(v.id)} · ${esc(v.kind)}</small><div class=sub>${esc(v.signature)}</div><div>defined: <span class=pill>${esc(v.definedIn.file)}:${esc(v.definedIn.line)}</span></div><div>maps: ${esc((v.mapNodes||[]).join(', '))}</div></div>`).join('')||'<span class=sub>no linked variables for this selection.</span>':'<span class=sub>no Variable Matrix supplied for this fixture.</span>';
  pseudocode.textContent=state.selectedJourney?(()=>{const j=state.journeys.find(x=>x.id===state.selectedJourney),s=j?.steps[state.selectedStep];return s?`Journey: ${j.id}\nstep ${state.selectedStep+1}: ${s.type}\ntarget: ${s.to||s.target||''}\naction: ${s.action||''}\nexpect: ${s.expect||''}\n\nexecute(step, map, state)\nrecord(step, result)\nassert(result == expected)`:'click a Journey step to highlight the related execution path.'})():'click a Journey step to highlight the related execution path.';
- findings.innerHTML='<div class="card"><b>Findings</b><p class="ok">No findings in the current declarative demo Trace.</p><p class="sub">Expected denials are preserved as evidence, not misclassified as failures.</p></div>'; showSource();}function selectStep(journeyId,index,id){state.selected=id;state.selectedJourney=journeyId;state.selectedStep=index;render()}
-function selectNode(id){state.selected=id;state.selectedJourney=null;state.selectedStep=null;render()} role.onchange=()=>{state.role=role.value;render()}; reset.onclick=()=>{state.selected=null;state.selectedJourney=null;state.selectedStep=null;state.role=state.map.roles[0];render()}; load();
+ findings.innerHTML=(state.findings&&state.findings.length)?state.findings.map(f=>`<div class="finding"><b>${esc(f.kind)}</b> <span class=pill>${esc(f.category)}</span> <span class=pill>${esc(f.severity)}</span> <span class=pill>${esc(f.confidence)}</span><div class=sub>${esc(f.message||'')}</div><small>${f.source?`${esc(f.source.journeyId)} @ step ${esc(f.source.step)}`:''}</small></div>`).join(''):'<div class="card"><b>Findings</b><p class=ok>none recorded</p><p class=sub>expected denials are evidence, not failures; mismatches and drift become findings</p></div>'; showSource();}
+function selectStepByIdx(journeyIndex,stepIndex){const j=state.journeys[journeyIndex];if(!j)return;const s=(j.steps||[])[stepIndex];if(!s)return;state.selected=s.to||s.target||j.initial.node;state.selectedJourney=j.id;state.selectedStep=stepIndex;render()}
+function selectNodeByIdx(nodeIndex){const n=state.map.nodes[nodeIndex];if(!n)return;state.selected=n.id;state.selectedJourney=null;state.selectedStep=null;render()} role.onchange=()=>{state.role=role.value;render()}; reset.onclick=()=>{state.selected=null;state.selectedJourney=null;state.selectedStep=null;state.role=state.map.roles[0];render()}; load();
 </script></body></html>

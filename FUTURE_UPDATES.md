@@ -30,13 +30,13 @@
 
 ## Next build — make the model stronger
 
-- [ ] Validate every Map against `spec/map.schema.json`.
-- [ ] Validate every Journey against `spec/journey.schema.json`.
-- [ ] Add clear validation errors with file path, record, and reason.
+- [x] Validate every Map against `spec/map.schema.json` (vendored dependency-free validator).
+- [x] Validate every Journey against `spec/journey.schema.json`.
+- [x] Add clear validation errors with file path, record, and reason (collect-all-errors, never crashes).
 - [x] Add a test command that runs validation and Journeys together.
-- [ ] Add a formal Trace schema.
-- [ ] Add a formal Finding schema.
-- [ ] Separate expected denials from unexpected failures in the output.
+- [x] Add a formal Trace schema (with run provenance: runId/timestamp/toolVersion/mapSha256/journeysSha256).
+- [x] Add a formal Finding schema (rule-based taxonomy: category/severity/confidence).
+- [x] Separate expected denials from unexpected failures in the output (expectations are opt-in; mismatches become findings with denial reasons).
 - [x] Add Journey result summaries that a person can read quickly.
 - [x] Add exit codes for CI use.
 
@@ -89,7 +89,7 @@ The detailed visualizer route lives under `### Phase 5 — Generic graph visuali
 - [ ] Add a code of conduct.
 - [ ] Add issue templates for Maps, Journeys, adapters, and visualizer findings.
 - [ ] Add a changelog.
-- [ ] Add CI for schema validation and Journey execution.
+- [x] Add CI for schema validation and Journey execution (.github/workflows/validate.yml).
 - [ ] Add a public demo command that works from a fresh clone.
 - [ ] Add the landing page.
 - [ ] Replace placeholder repository and documentation links.
@@ -124,18 +124,18 @@ This is the complete path from the current public foundation to the full change-
 
 ### Phase 1 — Make the contracts executable
 
-- [ ] Validate every Map against `spec/map.schema.json`.
-- [ ] Validate every Journey against `spec/journey.schema.json`.
-- [ ] Add clear validation errors with file path, record, and reason.
-- [ ] Add a formal `spec/trace.schema.json`.
-- [ ] Add a formal `spec/finding.schema.json`.
+- [x] Validate every Map against `spec/map.schema.json` (vendored dependency-free validator).
+- [x] Validate every Journey against `spec/journey.schema.json`.
+- [x] Add clear validation errors with file path, record, and reason (collect-all-errors, never crashes).
+- [x] Add a formal `spec/trace.schema.json` (with run provenance + coverage).
+- [x] Add a formal `spec/finding.schema.json` (with rule-based taxonomy).
 - [ ] Add stable IDs to Map nodes, edges, roles, capabilities, Journeys, Traces, and Findings.
-- [ ] Add Map version and source commit metadata to every Trace.
+- [x] Add Map version and content-hash metadata to every Trace (mapSha256/journeysSha256/runId/timestamp/toolVersion).
 - [ ] Add Journey version metadata to every Trace.
 - [ ] Define the difference between `expected_denial`, `unexpected_denial`, `broken_edge`, `missing_capability`, and `security_regression`.
-- [ ] Add deterministic timestamps or run IDs so Traces can be compared.
-- [ ] Add a single test command for validation plus Journey execution.
-- [ ] Add exit codes for CI use.
+- [x] Add deterministic run IDs and timestamps so Traces can be compared.
+- [x] Add a single test command for validation plus Journey execution (`unittest discover` + CI).
+- [x] Add exit codes for CI use (0 pass / 1 findings / 2 invalid).
 
 ### Phase 2 — Build the headless engine
 
@@ -144,7 +144,7 @@ This is the complete path from the current public foundation to the full change-
 - [ ] Add a graph traversal service that supports directed and undirected edges.
 - [ ] Add role switching as an explicit Journey step.
 - [ ] Add state changes as explicit Journey steps.
-- [ ] Add assertions for node reachability.
+- [x] Add assertions for node reachability (`assert_unreachable` steps).
 - [ ] Add assertions for capability access.
 - [ ] Add assertions for expected state.
 - [ ] Add checkpoints that survive replay.
@@ -324,7 +324,7 @@ This is the complete path from the current public foundation to the full change-
 - [ ] Add a code of conduct.
 - [ ] Add issue templates for Maps, Journeys, adapters, visualizer findings, and change proposals.
 - [ ] Add a changelog.
-- [ ] Add CI for schemas, runner tests, examples, and visualizer build.
+- [x] Add CI for schemas, runner tests, examples, and viewer conformance.
 - [ ] Add security reporting guidance.
 - [ ] Add reproducible demo instructions.
 - [ ] Add a live public demo using the MindWaveMine Map.
@@ -357,3 +357,47 @@ That is **Pac-Man time travel**: the project can see what a change does before t
 - 2026-11-06 — Expanded the ledger from the immediate backlog to the full Map → Journey → Trace → Findings → Pac-Man time-travel route.
 - 2026-11-07 — Paused after verified linked source/pseudocode inspection and created `HANDOFF.md`.
 - 2026-11-06 — Created the public update ledger after the first real MindWaveMine Map, Journeys, runner, and Trace landed.
+
+## Remediation landing (2026-11-20)
+
+- [x] Unified validation gate: runner and builder refuse un-validated documents.
+- [x] Overwrite guard: outputs can never clobber inputs; atomic writes everywhere.
+- [x] Trace provenance: runId, timestamp, toolVersion, Map/Journey SHA-256 in every Trace and Finding.
+- [x] Rule-based Finding taxonomy (category/severity/confidence; hardcoded severity removed).
+- [x] Exact `links.json` from structured trace nodes; Map-derived flowchart and pseudocode.
+- [x] Variable Matrix verified reference-by-reference; stale lines regenerate as findings.
+- [x] 23-case adversarial acceptance suite + 300-seed property fuzz + overwrite-guard tests + viewer conformance tests.
+- [x] GitHub Actions CI validating every push (fixtures, doctor, runs, packages, suite, findings-vs-baseline gate).
+- [x] `map_doctor.py` structural health checks.
+- [x] Entry nodes and per-role start sets enforced.
+- [x] `edge.requires` enforced against `roleCapabilities` — capabilities are real.
+- [x] Coverage metrics: what the Journeys did and did not test (`coverage.json`).
+- [x] Map-level action vocabulary (invariant 5) proven by the non-CRUD brewery fixture.
+- [x] `assert_unreachable` proofs of absence.
+- [x] Adapter contract (`adapters/`) with Map-comparison and invariant-2 byte-pin.
+- [x] Data-driven matrix Journeys (expansion is Journeys-only).
+- [x] Differential traces (`tools/diff_traces.py`).
+- [x] Conditional edges (`when.state`) with trace-resident state.
+- [x] Viewer reads runner-derived `links.json`/`findings.json` in package mode (invariant 4 conformance test).
+
+## Round-3 adversarial check (2026-11-21) — done
+
+- [x] Viewer escapes every dynamic HTML field (journey titles, trace details, findings messages, variables cards); index-based click handlers.
+- [x] Viewer package mode reads the package's own map/journeys/trace first (../examples is the fallback); mode banner.
+- [x] Builder schema-gates --variables (structured INVALID, exit 2) and never tracebacks.
+- [x] map_doctor never crashes (malformed variables, minimal/list maps via --no-validate).
+- [x] Runner refuses --trace pointing at a directory (TRACE REFUSED, exit 2).
+- [x] Coverage uses structured event action/actual fields (whitespace vocabulary actions counted correctly).
+- [x] Validator warns on 'expect' for step types that never enforce it.
+- [x] CI findings-gate is per-fixture (brewery's intentional missing_edge advisory is the baseline).
+
+## Round 4 — founder critique + adoption (2026-11-21) — done
+
+- [x] Findings gate compares by IDENTITY (kind/category/severity/confidence/status/message/mapId/journeyId/step), not count — a swapped critical finding now fails CI; resolved findings never block (`tools/findings_gate.py`, identity baseline, 10 pins).
+- [x] Observe / Test / Simulate / Steer defined as explicit operating modes with honest status (TERMINOLOGY.md).
+- [x] README Quick start: clone → validate → package → viewer → suite, plus a reading order for new developers.
+- [x] CONTRIBUTING.md (ground rules, identity-gate policy, fixture recipe, "what the project is not yet").
+- [x] CHANGELOG.md; repository tagged **v0.1.0**.
+- [ ] Live adapter (Test/Steer against a real running system) — still THE functional gap; unchanged this round.
+- [ ] Viewer playback, map upload, keyboard navigation, 3D maze, room/product viewport — still open, roadmap.
+- [ ] Source scanner to auto-generate Variable Matrix relationships — open, becomes urgent as projects grow.
